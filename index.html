@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Poppins:wght@400;500;600;800&display=swap">
+<script type="importmap">{ "imports": { "three": "./3d/vendor/three.module.min.js", "three/addons/": "./3d/vendor/addons/" } }</script>
 <style>
 /* Layout: app de una columna para celular — encabezado marrón con logo, contenido en papel, barra de pestañas fija abajo y botón "Nuevo pedido". Un solo tema claro a propósito: la paleta de ProMuebles. */
 :root{
@@ -277,6 +278,11 @@ details summary::-webkit-details-marker{display:none}
 .dibujo{background:var(--blanco);border:1.5px solid var(--linea);border-radius:16px;padding:12px;text-align:center}
 .dibujo svg{width:100%;max-width:320px;height:auto;display:block;margin:0 auto}
 .dibujo .cap{font-size:12.5px;color:var(--tenue);margin-top:4px}
+/* Cama en 3D (el mismo motor que la web): reemplaza al dibujo cuando termina de cargar */
+.cama3d{position:relative;width:100%;aspect-ratio:4/3;max-height:62vh;border-radius:16px;overflow:hidden;background:#77726b}
+.cama3d canvas{display:block;width:100%!important;height:100%!important;touch-action:pan-y}
+.cama3d-ayuda{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+#guarda3d{position:absolute;left:-9999px;top:0;width:320px;height:240px;overflow:hidden}
 .dibujo-tit{font-family:var(--f-titulo);font-weight:800;font-size:19px}
 .precio-miles{display:flex;align-items:center;gap:10px}
 .precio-miles input{max-width:140px;font-size:21px!important;font-weight:600;text-align:right}
@@ -719,7 +725,7 @@ function vFicha(id){
       '<div class="acciones">'+(p.tel?'<a class="btn btn-wa" href="'+waLink(p)+'" target="_blank" rel="noopener">'+I.wa+'WhatsApp</a>':'<span class="btn btn-wa" aria-disabled="true">'+I.wa+'Sin teléfono</span>')+'<a class="btn btn-mapa" href="'+mapaLink(p)+'" target="_blank" rel="noopener">'+I.mapa+'Cómo llegar</a></div>'+
     '</section>'+
     accionEstado+
-    '<section class="bloque" aria-label="La cama"><h2>La cama</h2>'+(cantidad(p)>1?'<div class="doble-aviso">Son '+cantidad(p)+' camas en este pedido</div>':'')+'<div class="cama-titulo">'+esc(camaTxt(p))+'</div>'+(dibujoCama(p.modelo,p.tam)?'<div class="dibujo">'+dibujoCama(p.modelo,p.tam)+'</div>':'')+
+    '<section class="bloque" aria-label="La cama"><h2>La cama</h2>'+(cantidad(p)>1?'<div class="doble-aviso">Son '+cantidad(p)+' camas en este pedido</div>':'')+'<div class="cama-titulo">'+esc(camaTxt(p))+'</div>'+(dibujoCama(p.modelo,p.tam)?'<div class="dibujo" id="lugar3d">'+dibujoCama(p.modelo,p.tam)+'</div>':'')+
       '<div class="specs"><div class="spec"><small>Modelo</small><b>'+esc(p.modelo)+'</b></div><div class="spec"><small>Tamaño</small><b>'+esc(p.tam)+'</b></div><div class="spec"><small>Color</small><b>'+esc(p.color)+'</b></div><div class="spec"><small>Cierre suave</small><b>'+(p.cierre?'Sí':'No')+'</b></div></div>'+
       '<div class="nota">Origen: <b>'+esc(p.origen)+'</b>'+(p.num?' · Pedido N.º '+esc(p.num):'')+(/^ml\d+$/.test(String(p.id))?' · Venta ML #'+esc(String(p.id).slice(2)):'')+(p.creado?' · Vendido el '+esc(fechaCorta(p.creado)):'')+'</div>'+
     '</section>'+
@@ -754,6 +760,47 @@ function dibujoCama(modelo,tam){
   }
   return s+'</svg>';
 }
+// ---------- Cama en 3D (mismo motor que promuebles.com.ar: 3d/cama3d.js + 3d/modelos.js) ----------
+// Hay un solo visor para toda la app: se crea la primera vez y después se mueve de ficha en ficha
+// (así no se juntan visores y el celular no se pone lento). Si no carga, queda el dibujo.
+const TAM_SLUG={'1 Plaza':'1-plaza','Plaza y Media':'plaza-y-media','2 Plazas':'2-plazas','Queen':'queen','King 180':'king-180','King 200':'king-200'};
+const COLORES_3D={'Wengue':{sw:'#3B2A1D',tex:'3d/colores/texture3-wengue.jpg'},'Roble Kendall':{sw:'#A9825A',tex:'3d/colores/texture3-roble-kendall.jpg'},'Nogal Pacífico':{sw:'#7A5433',tex:'3d/colores/texture3-nogal-pacifico.jpg'},'Kentoky':{sw:'#8C6B4A',tex:'3d/colores/texture3-kentoky.jpg'},'Negro':{sw:'#1B1512'},'Gris Perla':{sw:'#B9B4AE'},'Gris Sombra':{sw:'#6E6862'}};
+function slug3D(modelo,tam){
+  if(modelo==='1 Plaza Vip') return '1-plaza-vip';
+  if(modelo==='Esquinero') return 'plaza-y-media-esquinero';
+  const base=modelo==='Estantes Vip'?'estantes-vip':String(modelo||'').toLowerCase().replace(/\s+/g,'-');
+  return TAM_SLUG[tam]?base+'-'+TAM_SLUG[tam]:'';
+}
+const v3d={api:null,stage:null,cargando:null,falla:false};
+function cargarScript(src){return new Promise((ok,mal)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=mal;document.head.appendChild(s)})}
+function iniciar3D(){
+  if(v3d.cargando) return v3d.cargando;
+  v3d.stage=document.createElement('div'); v3d.stage.className='cama3d';
+  v3d.stage.innerHTML='<div class="cama3d-ayuda">Arrastrá para girar · tocá un cajón para abrirlo</div>';
+  v3d.cargando=(window.PM?Promise.resolve():cargarScript('3d/modelos.js'))
+    .then(()=>import('./3d/cama3d.js'))
+    .then(({crearCama3D})=>{v3d.api=crearCama3D(v3d.stage,window.PM,{alInteractuar:()=>{const a=v3d.stage.querySelector('.cama3d-ayuda');if(a)a.remove()}});})
+    .catch(e=>{console.error('3D',e);v3d.falla=true});
+  return v3d.cargando;
+}
+// Antes de redibujar la pantalla, el visor se guarda fuera de la vista para no perderlo.
+function guardar3D(){
+  if(!v3d.stage||!v3d.stage.isConnected) return;
+  let g=$('#guarda3d'); if(!g){g=document.createElement('div');g.id='guarda3d';g.setAttribute('aria-hidden','true');document.body.appendChild(g)}
+  g.appendChild(v3d.stage);
+}
+function mostrar3D(p){
+  if(!p||v3d.falla||!window.WebGLRenderingContext) return;
+  const slug=slug3D(p.modelo,p.tam); if(!slug) return;
+  iniciar3D().then(()=>{
+    const lugar=$('#lugar3d'); if(!v3d.api||!lugar||vista.ficha!==p.id) return;
+    const m=window.PM.MODELOS.find(x=>x.slug===slug); if(!m) return;
+    lugar.replaceWith(v3d.stage);
+    if(v3d.api.modelo!==m) v3d.api.elegirModelo(m);
+    v3d.api.setColor(COLORES_3D[p.color]||null);
+  });
+}
+
 const COD_MODELO={'1 Plaza Vip':'1P Vip','Esquinero':'Esq','4 Vip':'4V','6 Vip':'6V','8 Vip':'8V','10 Vip':'10V','12 Vip':'12V','14 Vip':'14V','18 Vip':'18V','21 Vip':'21V','Estantes Vip':'Est'};
 const COD_TAM={'1 Plaza':'1P','Plaza y Media':'PyM','2 Plazas':'2P','Queen':'Q','King 180':'K 180','King 200':'K 200'};
 const NOTA_AGUJEROS='Agujeros en las tapas.';
@@ -1144,8 +1191,10 @@ function render(){
   else h=({pedidos:vPedidos,repartos:vRepartos,calendario:vCalendario,entregas:vEntregas,produccion:vProduccion}[vista.tab]||vPedidos)();
   const enMapa=enRepartos();
   $('#app').classList.toggle('con-mapa',enMapa);
+  guardar3D();
   $('#app').innerHTML=h;
   if(enMapa) montarMapa();
+  if(vista.ficha) mostrar3D(pedidos.find(x=>x.id===vista.ficha));
   const tabActual=vista.tab||'pedidos';
   $('#barra').innerHTML=TABS.map(([k,t,ic])=>'<button class="tab" type="button" data-tab="'+k+'"'+(!vista.ficha&&vista.form===undefined&&!vista.notif&&tabActual===k?' aria-current="page"':'')+'>'+ic+t+'</button>').join('');
   $('#btnNuevo').hidden=vista.form!==undefined||!!vista.notif||!!vista.ficha||enMapa;

@@ -157,14 +157,14 @@ const cargador = new THREE.TextureLoader();
 function cargar(url, rx, ry, fn) {
   cargador.load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(rx, ry); fn(t); dirty = true; });
 }
-cargar('./assets/prototipo/piso.jpg', 3.5, 3.5, t => { piso.material.map = t; piso.material.bumpMap = t; piso.material.bumpScale = 1.6; piso.material.color.set(0xe2dfd8); piso.material.needsUpdate = true; });
-cargar('./assets/prototipo/pared.jpg', 1, 1, t => {
+cargar(new URL('../assets/prototipo/piso.jpg', import.meta.url).href, 3.5, 3.5, t => { piso.material.map = t; piso.material.bumpMap = t; piso.material.bumpScale = 1.6; piso.material.color.set(0xe2dfd8); piso.material.needsUpdate = true; });
+cargar(new URL('../assets/prototipo/pared.jpg', import.meta.url).href, 1, 1, t => {
   muros.forEach(({ m, w, h }, i) => {
     const tt = i ? t.clone() : t; tt.needsUpdate = true; tt.repeat.set(w / 200, h / 200);
     m.material.map = tt; m.material.bumpMap = tt; m.material.bumpScale = 2.2; m.material.color.set(i === 4 ? 0xa9a6a0 : 0xeceae4); m.material.needsUpdate = true;
   });
 });
-cargar('./assets/prototipo/listones.jpg?v=2', 1.8, 3.6, t => { listones.material.map = t; listones.material.bumpMap = t; listones.material.bumpScale = 3; listones.material.color.set(0xf2dcc4); listones.material.needsUpdate = true; });
+cargar(new URL('../assets/prototipo/listones.jpg?v=2', import.meta.url).href, 1.8, 3.6, t => { listones.material.map = t; listones.material.bumpMap = t; listones.material.bumpScale = 3; listones.material.color.set(0xf2dcc4); listones.material.needsUpdate = true; });
 
 // sombra de contacto suave bajo la cama (apoya la cama en el piso)
 const texContacto = lienzo(256, 256, (ctx, w, h) => { const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(30,24,18,.55)'); g.addColorStop(0.6, 'rgba(30,24,18,.22)'); g.addColorStop(1, 'rgba(30,24,18,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); });

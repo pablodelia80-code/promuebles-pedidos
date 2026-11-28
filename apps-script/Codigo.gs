@@ -32,6 +32,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('ProMuebles')
     .addItem('1. Preparar la planilla', 'configurar')
     .addItem('Cambiar la clave de la app', 'cambiarClave')
+    .addItem('Clave de la app Taller (empleados)', 'cambiarClaveTaller')
     .addItem('Actualizar resúmenes', 'actualizarResumenes')
     .addSeparator()
     .addItem('Mercado Libre: guardar Secret Key', 'mlGuardarSecret')
@@ -83,6 +84,7 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Pedido mal armado' }); }
   const clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
+  if (typeof esClaveTaller_ === 'function' && esClaveTaller_(req.clave)) return taller_(req);
   if (!clave || req.clave !== clave) return json_({ ok: false, error: 'clave' });
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);

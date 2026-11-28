@@ -6,7 +6,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('pm-app') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Primero la red (así cada mejora llega sola); si no hay señal, la copia guardada.
 self.addEventListener('fetch', e => {

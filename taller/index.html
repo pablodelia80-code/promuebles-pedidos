@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ProMuebles Taller</title>
+<meta name="theme-color" content="#773e13">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taller">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Poppins:wght@400;500;600;800&display=swap">
+<script type="importmap">{ "imports": { "three": "../3d/vendor/three.module.min.js", "three/addons/": "../3d/vendor/addons/" } }</script>
+<style>
+/* App Taller: lo que los empleados tienen que armar. Misma paleta que la app de Pedro.
+   Pensada para celular y tablet: en pantallas anchas la lista va en dos columnas. */
+:root{
+  --marron:#773e13; --marron-claro:#c8984f; --dorado:#fcc737; --dorado-tostado:#fdb813;
+  --papel:#fffdf9; --blanco:#fff; --verde:#127a3b; --verde-claro:#d3f5df; --rojo:#d93025;
+  --tenue:rgba(119,62,19,.62); --linea:rgba(119,62,19,.14); --suave:rgba(200,152,79,.14);
+  --f-titulo:'Montserrat',system-ui,sans-serif; --f-texto:'Poppins',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--papel);color:var(--marron);font-family:var(--f-texto);font-size:15px;-webkit-tap-highlight-color:transparent;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+[hidden]{display:none!important}
+.top{background:linear-gradient(160deg,var(--marron) 0%,var(--marron) 55%,var(--marron-claro) 140%);color:var(--blanco);padding:calc(16px + env(safe-area-inset-top,0px)) 16px 18px;border-radius:0 0 24px 24px}
+.top-fila{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.02em;line-height:1}
+.logo .pro{color:var(--dorado)}
+.top-sub{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-top:4px}
+.top h1{font-family:var(--f-titulo);font-size:22px;font-weight:800;margin:14px 0 0}
+.redondo{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.redondo svg{width:22px;height:22px}
+.atras{display:inline-flex;align-items:center;gap:6px;font-weight:600;min-height:44px}
+.atras svg{width:20px;height:20px}
+.sync{font-size:12px;opacity:.85;margin-top:10px}
+.sync.error{color:#ffd3cf;opacity:1;font-weight:600}
+.cont{padding:16px;display:flex;flex-direction:column;gap:14px;max-width:1100px;margin:0 auto}
+.bloque{background:var(--blanco);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 0 var(--linea)}
+.bloque h2{font-family:var(--f-titulo);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin:0}
+/* Resumen tipo papel de Pedro */
+.papel{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.papel-item{border:1.5px solid var(--linea);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.papel-item b{font-family:var(--f-titulo);font-weight:800;font-size:17px}
+.papel-item small{display:block;font-size:12px;color:var(--tenue)}
+.papel-item .x{font-family:var(--f-titulo);font-weight:800;font-size:20px;white-space:nowrap}
+/* Tarjetas de cama */
+.lista{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:760px){.lista{grid-template-columns:1fr 1fr}}
+.cama{background:var(--blanco);border:1.5px solid var(--linea);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;width:100%}
+.cama-arriba{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.cama.atrasada{border-color:var(--rojo)}
+.cama.lista-ok{background:var(--verde-claro);border-color:transparent}
+.cod{font-family:var(--f-titulo);font-weight:800;font-size:24px;line-height:1.1}
+.cama .nom{font-weight:600}
+.etis{display:flex;flex-wrap:wrap;gap:6px}
+.eti{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:8px;background:var(--suave)}
+.eti.cs{background:var(--dorado-tostado)}
+.eti.nota{border:1.5px solid var(--dorado-tostado);background:none}
+.eti.cant{background:var(--marron);color:var(--blanco)}
+.cuando{font-size:13px;font-weight:600;white-space:nowrap;text-align:right}
+.cuando.rojo{color:var(--rojo)}
+.cuando.verde{color:var(--verde)}
+.vacio{text-align:center;color:var(--tenue);padding:24px 10px}
+/* Ficha */
+.ficha{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:900px){.ficha{grid-template-columns:1.3fr 1fr;align-items:start}}
+.titulo-cama{font-family:var(--f-titulo);font-weight:800;font-size:26px;margin:0}
+.cama3d{position:relative;width:100%;aspect-ratio:4/3;max-height:62vh;border-radius:16px;overflow:hidden;background:#77726b}
+.cama3d canvas{display:block;width:100%!important;height:100%!important;touch-action:pan-y}
+.cama3d-ayuda{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+#guarda3d{position:absolute;left:-9999px;top:0;width:320px;height:240px;overflow:hidden}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.spec{background:var(--papel);border:1px solid var(--linea);border-radius:12px;padding:10px 12px}
+.spec small{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--tenue)}
+.spec b{font-size:17px;font-weight:600}
+.spec.resalta{background:var(--dorado-tostado);border-color:transparent}
+.notas{background:var(--suave);border:1.5px solid var(--dorado-tostado);border-radius:16px;padding:14px 16px;font-size:16px;white-space:pre-wrap}
+.notas h2{margin-bottom:6px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:14px;font-family:var(--f-titulo);font-weight:800;font-size:17px;width:100%}
+.btn-ok{background:var(--verde);color:var(--blanco)}
+.btn-borde{border:1.5px solid var(--linea);background:var(--blanco);color:var(--marron);font-size:15px;min-height:48px}
+.hecha{background:var(--verde-claro);color:var(--verde);border-radius:14px;padding:14px;text-align:center;font-weight:700}
+/* Entrar */
+.entrar{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px;gap:14px;max-width:420px;margin:0 auto}
+.entrar input{min-height:54px;border:1.5px solid var(--linea);border-radius:14px;padding:0 16px;font:inherit;font-size:18px;color:var(--marron);background:var(--blanco)}
+.error{color:var(--rojo);font-weight:600;font-size:14px}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--marron);color:var(--blanco);border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:520px;margin:0 auto;z-index:50}
+.toast button{color:var(--dorado);font-weight:700}
+details summary{cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycby1DMxNap0Gc6GNL4TVReWUj0j0nle8S_HfB3zh0Y9IC7ItmpggbOaC1ZvcgXm_4h8ZbQ/exec';
+const I={
+  atras:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
+  actualizar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
+};
+const MODELOS={'1 Plaza Vip':6,'Esquinero':6,'4 Vip':4,'6 Vip':6,'8 Vip':8,'10 Vip':10,'12 Vip':12,'14 Vip':14,'18 Vip':18,'21 Vip':21,'Estantes Vip':6};
+const COD_MODELO={'4 Vip':'4V','6 Vip':'6V','8 Vip':'8V','10 Vip':'10V','12 Vip':'12V','14 Vip':'14V','18 Vip':'18V','21 Vip':'21V','Estantes Vip':'Est'};
+const COD_TAM={'1 Plaza':'1P','Plaza y Media':'PyM','2 Plazas':'2P','Queen':'Q','King 180':'K 180','King 200':'K 200'};
+const codigo=c=>c.modelo==='1 Plaza Vip'?'1P Vip':c.modelo==='Esquinero'?'Esq':((COD_MODELO[c.modelo]||c.modelo||'?')+' '+(COD_TAM[c.tam]||c.tam||'')).trim();
+
+const leer=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const escribir=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let clave=leer('tl-clave');
+let camas=[]; try{camas=JSON.parse(leer('tl-cache'))||[]}catch(e){camas=[]}
+let vista={}; // {} lista | {cama:uid}
+let sync='ok';
+
+// ---------- Datos ----------
+async function api(accion,extra){
+  const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({clave,accion,...extra})});
+  const j=await r.json();
+  if(!j.ok){ if(j.error==='clave'){salir();} throw new Error(j.error||'Error'); }
+  return j;
+}
+function recibir(lst){camas=lst||[];escribir('tl-cache',JSON.stringify(camas))}
+async function actualizar(){
+  if(!clave) return;
+  try{const j=await api('listar');recibir(j.camas);sync='ok'}catch(e){sync='error'}
+  render();
+}
+function salir(){clave=null;escribir('tl-clave',null);escribir('tl-cache',null);camas=[];vista={};render()}
+
+// ---------- Ayudas ----------
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function diasHasta(iso){if(!iso)return null;return Math.round((new Date(iso+'T00:00')-new Date(hoyISO()+'T00:00'))/864e5)}
+function fechaCorta(iso){return new Date(iso+'T00:00').toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'}).replace('.','')}
+function cuando(iso){
+  const d=diasHasta(iso);
+  if(d===null) return {t:'Sin fecha',c:''};
+  if(d<0) return {t:'Atrasada',c:'rojo'};
+  if(d===0) return {t:'Se entrega hoy',c:'rojo'};
+  if(d===1) return {t:'Se entrega mañana',c:'rojo'};
+  return {t:'Entrega '+fechaCorta(iso),c:''};
+}
+function cantidad(c){const m=String(c.nota||'').match(/cantidad:\s*(\d+)\s*camas?/i);const n=m?Number(m[1]):1;return n>1?n:1}
+const notaLimpia=c=>String(c.nota||'').replace(/cantidad:\s*\d+\s*camas?\.?/i,'').trim();
+const porArmar=()=>camas.filter(c=>c.estado==='pedido'||c.estado==='armado').sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9'));
+const terminadas=()=>camas.filter(c=>c.estado==='lista').sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9'));
+
+// ---------- 3D (el mismo motor de la web, en modo liviano) ----------
+const TAM_SLUG={'1 Plaza':'1-plaza','Plaza y Media':'plaza-y-media','2 Plazas':'2-plazas','Queen':'queen','King 180':'king-180','King 200':'king-200'};
+const COLORES_3D={'Wengue':{sw:'#3B2A1D',tex:'../3d/colores/texture3-wengue.jpg'},'Roble Kendall':{sw:'#A9825A',tex:'../3d/colores/texture3-roble-kendall.jpg'},'Nogal Pacífico':{sw:'#7A5433',tex:'../3d/colores/texture3-nogal-pacifico.jpg'},'Kentoky':{sw:'#8C6B4A',tex:'../3d/colores/texture3-kentoky.jpg'},'Negro':{sw:'#1B1512'},'Gris Perla':{sw:'#B9B4AE'},'Gris Sombra':{sw:'#6E6862'}};
+function slug3D(modelo,tam){
+  if(modelo==='1 Plaza Vip') return '1-plaza-vip';
+  if(modelo==='Esquinero') return 'plaza-y-media-esquinero';
+  if(modelo==='Estantes Vip') return TAM_SLUG[tam]?'estantes-vip-'+TAM_SLUG[tam]:null;
+  return modelo&&TAM_SLUG[tam]?modelo.toLowerCase().replace(/\s+/g,'-')+'-'+TAM_SLUG[tam]:null;
+}
+const v3d={api:null,stage:null,cargando:null,falla:false};
+function cargarScript(src){return new Promise((ok,mal)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=mal;document.head.appendChild(s)})}
+function iniciar3D(){
+  if(v3d.cargando) return v3d.cargando;
+  v3d.stage=document.createElement('div'); v3d.stage.className='cama3d';
+  v3d.stage.innerHTML='<div class="cama3d-ayuda">Arrastrá para girar · tocá un cajón para abrirlo</div>';
+  v3d.cargando=(window.PM?Promise.resolve():cargarScript('../3d/modelos.js?v=4'))
+    .then(()=>import('../3d/cama3d.js?v=4'))
+    .then(({crearCama3D})=>{v3d.api=crearCama3D(v3d.stage,window.PM,{liviano:true,alInteractuar:()=>{const a=v3d.stage.querySelector('.cama3d-ayuda');if(a)a.remove()}})})
+    .catch(e=>{console.error('3D',e);v3d.falla=true;render()});
+  return v3d.cargando;
+}
+function guardar3D(){
+  if(!v3d.stage||!v3d.stage.isConnected) return;
+  let g=$('#guarda3d'); if(!g){g=document.createElement('div');g.id='guarda3d';g.setAttribute('aria-hidden','true');document.body.appendChild(g)}
+  g.appendChild(v3d.stage);
+}
+const usa3D=c=>!v3d.falla&&!!window.WebGLRenderingContext&&!!slug3D(c.modelo,c.tam);
+function mostrar3D(c){
+  if(!c||!usa3D(c)) return;
+  const slug=slug3D(c.modelo,c.tam);
+  iniciar3D().then(()=>{
+    const lugar=$('#lugar3d'); if(!v3d.api||!lugar||vista.cama!==c.uid) return;
+    const m=window.PM.MODELOS.find(x=>x.slug===slug); if(!m) return;
+    lugar.replaceWith(v3d.stage);
+    if(v3d.api.modelo!==m) v3d.api.elegirModelo(m);
+    v3d.api.setColor(COLORES_3D[c.color]||null);
+  });
+}
+
+// ---------- Pantallas ----------
+function cab(titulo,atras){
+  return '<header class="top"><div class="top-fila">'+
+    (atras?'<button class="atras" type="button" data-atras>'+I.atras+'Volver</button>':'<div><div class="logo"><span class="pro">Pro</span>Muebles</div><div class="top-sub">Taller</div></div>')+
+    (atras?'<div class="logo" style="font-size:19px"><span class="pro">Pro</span>Muebles</div>':'<button class="redondo" type="button" data-actualizar aria-label="Actualizar">'+I.actualizar+'</button>')+
+    '</div>'+(titulo?'<h1>'+esc(titulo)+'</h1>':'')+
+    (atras?'':'<div class="sync'+(sync==='error'?' error':'')+'">'+(sync==='error'?'Sin conexión. Tocá actualizar.':'Al día con los pedidos de Pedro')+'</div>')+'</header>';
+}
+function tarjeta(c){
+  const w=cuando(c.fecha), n=cantidad(c), hecha=c.estado==='lista';
+  return '<button class="cama'+(hecha?' lista-ok':w.t==='Atrasada'?' atrasada':'')+'" type="button" data-cama="'+esc(c.uid)+'">'+
+    '<span class="cama-arriba"><span class="cod">'+esc(codigo(c))+'</span><span class="cuando '+(hecha?'verde':w.c)+'">'+(hecha?'Terminada':esc(w.t))+'</span></span>'+
+    '<span class="nom">'+esc(c.modelo+' '+c.tam)+'</span><span class="etis">'+
+      (n>1?'<span class="eti cant">× '+n+' camas</span>':'')+
+      '<span class="eti">'+esc(c.color||'Blanco')+'</span>'+(c.cierre?'<span class="eti cs">Cierre suave</span>':'')+(notaLimpia(c)?'<span class="eti nota">Ver nota</span>':'')+
+    '</span></button>';
+}
+function vLista(){
+  const pend=porArmar(), hechas=terminadas();
+  const grupos={}; pend.forEach(c=>{const k=codigo(c)+'|'+(c.color||'Blanco')+'|'+(c.cierre?'CS':''); grupos[k]=(grupos[k]||0)+cantidad(c)});
+  const total=pend.reduce((s,c)=>s+cantidad(c),0);
+  return cab(total?(total===1?'1 cama para armar':total+' camas para armar'):'No hay camas para armar')+'<main class="cont">'+
+    (pend.length?'<section class="bloque"><h2>Resumen</h2><div class="papel">'+Object.entries(grupos).map(([k,n])=>{const [cod,col,cs]=k.split('|');return '<div class="papel-item"><span><b>'+esc(cod)+'</b><small>'+esc(col)+(cs?' · CS':'')+'</small></span><span class="x">× '+n+'</span></div>'}).join('')+'</div></section>'+
+      '<section class="bloque"><h2>Por orden de entrega</h2><div class="lista">'+pend.map(tarjeta).join('')+'</div></section>'
+      :'<div class="vacio">Cuando Pedro cargue un pedido nuevo, aparece acá solo.</div>')+
+    (hechas.length?'<section class="bloque"><details><summary><h2>Terminadas, esperando entrega ('+hechas.length+') ▾</h2></summary><div class="lista" style="margin-top:12px">'+hechas.map(tarjeta).join('')+'</div></details></section>':'')+
+    '<button class="btn btn-borde" type="button" data-salir style="margin-top:20px">Salir</button>'+
+  '</main>';
+}
+function vCama(uid){
+  const c=camas.find(x=>x.uid===uid); if(!c){vista={};return vLista()}
+  const w=cuando(c.fecha), n=cantidad(c), nota=notaLimpia(c), hecha=c.estado==='lista';
+  return cab('',true)+'<main class="cont"><div class="ficha">'+
+    '<div style="display:flex;flex-direction:column;gap:14px">'+
+      '<h1 class="titulo-cama">'+esc(c.modelo+' '+c.tam)+'</h1>'+
+      (usa3D(c)?'<div class="cama3d" id="lugar3d"><div class="cama3d-ayuda">Cargando la cama…</div></div>':'')+
+    '</div>'+
+    '<div style="display:flex;flex-direction:column;gap:14px">'+
+      '<div class="specs">'+
+        '<div class="spec"><small>Modelo</small><b>'+esc(c.modelo)+'</b></div>'+
+        '<div class="spec"><small>Tamaño</small><b>'+esc(c.tam)+'</b></div>'+
+        '<div class="spec"><small>Color</small><b>'+esc(c.color||'Blanco')+'</b></div>'+
+        '<div class="spec'+(c.cierre?' resalta':'')+'"><small>Cierre suave</small><b>'+(c.cierre?'Sí':'No')+'</b></div>'+
+        '<div class="spec'+(n>1?' resalta':'')+'"><small>Cantidad</small><b>'+n+(n>1?' camas':' cama')+'</b></div>'+
+        '<div class="spec"><small>Entrega</small><b'+(w.c==='rojo'?' style="color:var(--rojo)"':'')+'>'+esc(c.fecha?(diasHasta(c.fecha)<0?'Atrasada ('+fechaCorta(c.fecha)+')':fechaCorta(c.fecha)):'Sin fecha')+'</b></div>'+
+      '</div>'+
+      (nota?'<div class="notas"><h2 style="font-family:var(--f-titulo);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin:0 0 6px">Nota de Pedro</h2>'+esc(nota)+'</div>':'')+
+      (hecha
+        ?'<div class="hecha">Terminada. Pedro ya la ve como lista.</div><button class="btn btn-borde" type="button" data-estado="pedido">Todavía no está terminada</button>'
+        :'<button class="btn btn-ok" type="button" data-estado="lista">'+I.ok+'Terminé esta cama</button>')+
+      '<div style="font-size:12.5px;color:var(--tenue);text-align:center">Pedido N.º '+esc(c.num)+'</div>'+
+    '</div>'+
+  '</div></main>';
+}
+function vEntrar(){
+  return '<main class="entrar"><div class="logo" style="color:var(--marron);font-size:30px"><span class="pro" style="color:var(--dorado-tostado)">Pro</span>Muebles</div>'+
+    '<div style="font-family:var(--f-titulo);font-weight:800;font-size:20px">Taller</div>'+
+    '<form id="fEntrar" style="display:flex;flex-direction:column;gap:12px"><input id="clave" type="password" autocomplete="current-password" placeholder="Clave del taller" aria-label="Clave del taller">'+
+    '<div class="error" id="err" hidden></div><button class="btn btn-ok" type="submit">Entrar</button></form></main>';
+}
+function render(){
+  guardar3D();
+  $('#app').innerHTML=!clave?vEntrar():vista.cama?vCama(vista.cama):vLista();
+  if(vista.cama) mostrar3D(camas.find(x=>x.uid===vista.cama));
+}
+function ir(v){vista=v;render();window.scrollTo(0,0)}
+
+// ---------- Aviso con "Deshacer" ----------
+let tToast=null;
+function toast(txt,deshacer){
+  const t=$('#toast'); t.innerHTML='<span>'+esc(txt)+'</span>'+(deshacer?'<button type="button" id="deshacer">Deshacer</button>':''); t.hidden=false;
+  if(deshacer) $('#deshacer').onclick=()=>{t.hidden=true;deshacer()};
+  clearTimeout(tToast); tToast=setTimeout(()=>{t.hidden=true},6000);
+}
+async function cambiarEstado(uid,estado){
+  const c=camas.find(x=>x.uid===uid); if(!c) return;
+  const antes=c.estado; c.estado=estado; render();
+  try{const j=await api('estado',{uid,estado});recibir(j.camas);sync='ok';render();return antes}
+  catch(e){c.estado=antes;render();toast(e.message==='Failed to fetch'?'Sin conexión: no se guardó. Probá de nuevo.':e.message);return null}
+}
+
+// ---------- Eventos ----------
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.cama){ir({cama:b.dataset.cama});return}
+  if('atras' in b.dataset){ir({});return}
+  if('actualizar' in b.dataset){b.style.opacity=.5;await actualizar();return}
+  if('salir' in b.dataset){if(confirm('¿Salir de la app del taller?'))salir();return}
+  if(b.dataset.estado){
+    const uid=vista.cama, estado=b.dataset.estado;
+    const antes=await cambiarEstado(uid,estado); if(antes===null) return;
+    if(estado==='lista'){ir({});toast('Listo, Pedro ya la ve como terminada.',()=>cambiarEstado(uid,antes))}
+    return;
+  }
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='fEntrar') return; e.preventDefault();
+  const v=$('#clave').value.trim(), err=$('#err'); if(!v) return;
+  clave=v; err.hidden=true;
+  try{const j=await api('listar');escribir('tl-clave',v);recibir(j.camas);render()}
+  catch(x){clave=null;render();const er=$('#err');er.textContent=x.message==='clave'?'Esa clave no es. Pedísela a Pedro.':'No hay conexión. Probá de nuevo.';er.hidden=false}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')actualizar()});
+setInterval(()=>{if(document.visibilityState==='visible'&&!vista.cama)actualizar()},60000);
+render(); actualizar();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

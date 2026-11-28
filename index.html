@@ -725,7 +725,7 @@ function vFicha(id){
       '<div class="acciones">'+(p.tel?'<a class="btn btn-wa" href="'+waLink(p)+'" target="_blank" rel="noopener">'+I.wa+'WhatsApp</a>':'<span class="btn btn-wa" aria-disabled="true">'+I.wa+'Sin teléfono</span>')+'<a class="btn btn-mapa" href="'+mapaLink(p)+'" target="_blank" rel="noopener">'+I.mapa+'Cómo llegar</a></div>'+
     '</section>'+
     accionEstado+
-    '<section class="bloque" aria-label="La cama"><h2>La cama</h2>'+(cantidad(p)>1?'<div class="doble-aviso">Son '+cantidad(p)+' camas en este pedido</div>':'')+'<div class="cama-titulo">'+esc(camaTxt(p))+'</div>'+(dibujoCama(p.modelo,p.tam)?'<div class="dibujo" id="lugar3d">'+dibujoCama(p.modelo,p.tam)+'</div>':'')+
+    '<section class="bloque" aria-label="La cama"><h2>La cama</h2>'+(cantidad(p)>1?'<div class="doble-aviso">Son '+cantidad(p)+' camas en este pedido</div>':'')+'<div class="cama-titulo">'+esc(camaTxt(p))+'</div>'+(usa3D(p)?'<div class="cama3d" id="lugar3d"><div class="cama3d-ayuda">Cargando la cama…</div></div>':dibujoCama(p.modelo,p.tam)?'<div class="dibujo">'+dibujoCama(p.modelo,p.tam)+'</div>':'')+
       '<div class="specs"><div class="spec"><small>Modelo</small><b>'+esc(p.modelo)+'</b></div><div class="spec"><small>Tamaño</small><b>'+esc(p.tam)+'</b></div><div class="spec"><small>Color</small><b>'+esc(p.color)+'</b></div><div class="spec"><small>Cierre suave</small><b>'+(p.cierre?'Sí':'No')+'</b></div></div>'+
       '<div class="nota">Origen: <b>'+esc(p.origen)+'</b>'+(p.num?' · Pedido N.º '+esc(p.num):'')+(/^ml\d+$/.test(String(p.id))?' · Venta ML #'+esc(String(p.id).slice(2)):'')+(p.creado?' · Vendido el '+esc(fechaCorta(p.creado)):'')+'</div>'+
     '</section>'+
@@ -780,7 +780,7 @@ function iniciar3D(){
   v3d.cargando=(window.PM?Promise.resolve():cargarScript('3d/modelos.js'))
     .then(()=>import('./3d/cama3d.js'))
     .then(({crearCama3D})=>{v3d.api=crearCama3D(v3d.stage,window.PM,{liviano:true,alInteractuar:()=>{const a=v3d.stage.querySelector('.cama3d-ayuda');if(a)a.remove()}});})
-    .catch(e=>{console.error('3D',e);v3d.falla=true});
+    .catch(e=>{console.error('3D',e);v3d.falla=true;if(vista.ficha)render()});
   return v3d.cargando;
 }
 // Antes de redibujar la pantalla, el visor se guarda fuera de la vista para no perderlo.
@@ -789,8 +789,10 @@ function guardar3D(){
   let g=$('#guarda3d'); if(!g){g=document.createElement('div');g.id='guarda3d';g.setAttribute('aria-hidden','true');document.body.appendChild(g)}
   g.appendChild(v3d.stage);
 }
+// Si el celu puede mostrar el 3D, la ficha deja un lugar vacío para la cama (así no aparece el dibujo y después cambia).
+function usa3D(p){return !v3d.falla&&!!window.WebGLRenderingContext&&!!slug3D(p.modelo,p.tam)}
 function mostrar3D(p){
-  if(!p||v3d.falla||!window.WebGLRenderingContext) return;
+  if(!p||!usa3D(p)) return;
   const slug=slug3D(p.modelo,p.tam); if(!slug) return;
   iniciar3D().then(()=>{
     const lugar=$('#lugar3d'); if(!v3d.api||!lugar||vista.ficha!==p.id) return;

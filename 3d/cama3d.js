@@ -486,7 +486,8 @@ function vistaBauleras() {
   else moverCamara(new THREE.Spherical().setFromVector3(dirInicial).phi);
 }
 function tamano() {
-  const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); encuadrar(); dirty = true;
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; // fuera de pantalla: medir recién cuando aparezca
+  renderer.setSize(w, h); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); encuadrar(); dirty = true;
 }
 new ResizeObserver(tamano).observe(stage); tamano();
 

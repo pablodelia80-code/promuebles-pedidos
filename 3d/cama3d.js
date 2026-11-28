@@ -17,10 +17,12 @@ const PROF = 40;
 // ---------- escena, cámara y luz ----------
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 const esMovil = window.matchMedia('(max-width: 900px)').matches;
-let pixelRatio = Math.min(window.devicePixelRatio, esMovil ? 1.5 : 2);
+// App de Pedidos / Taller: modo liviano (sin oclusión ambiental ni sombras difusas) para que abra rápido en celulares y tablets económicos.
+const liviano = !!hooks.liviano;
+let pixelRatio = Math.min(window.devicePixelRatio, liviano ? 1.25 : (esMovil ? 1.5 : 2));
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.shadowMap.type = liviano ? THREE.PCFShadowMap : THREE.VSMShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.78;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -39,7 +41,7 @@ camera.position.set(238, 108, 372);
 const sol = new THREE.DirectionalLight(0xfff0dc, 1.5);
 sol.position.set(-220, 360, 260);
 sol.castShadow = true;
-const lado = window.matchMedia('(max-width: 900px)').matches ? 2048 : 4096; sol.shadow.mapSize.set(lado, lado); sol.shadow.blurSamples = 20;
+const lado = liviano ? 1024 : (window.matchMedia('(max-width: 900px)').matches ? 2048 : 4096); sol.shadow.mapSize.set(lado, lado); sol.shadow.blurSamples = 20;
 sol.shadow.camera.left = -330; sol.shadow.camera.right = 330; sol.shadow.camera.top = 330; sol.shadow.camera.bottom = -330;
 sol.shadow.camera.near = 50; sol.shadow.camera.far = 1000;
 sol.shadow.bias = -0.0003; sol.shadow.normalBias = 0.5; sol.shadow.radius = 7;
@@ -55,13 +57,14 @@ const ambiente = new THREE.AmbientLight(0xffffff, 0.6); scene.add(ambiente);
 const relleno3 = new THREE.DirectionalLight(0xfff6ea, 2.4); relleno3.position.set(420, 140, 20); scene.add(relleno3);
 
 const sinMobil = !window.matchMedia('(max-width: 900px)').matches;
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: liviano ? 0 : 4 }));
 composer.addPass(new RenderPass(scene, camera));
 const ao = new GTAOPass(scene, camera, 4, 4);
 ao.output = GTAOPass.OUTPUT.Default;
 ao.updateGtaoMaterial({ radius: 24, distanceExponent: 1.4, thickness: 12, scale: 1.15, samples: sinMobil ? 16 : 8, distanceFallOff: 1 });
 ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
 ao.blendIntensity = 1;
+if (liviano) ao.enabled = false;
 composer.addPass(ao);
 composer.addPass(new OutputPass());
 
@@ -74,12 +77,14 @@ controls.maxPolarAngle = Math.PI * 0.485; controls.minPolarAngle = 0.25;
 controls.rotateSpeed = 0.7;
 
 // ---------- showroom: piso y pared de cemento, listones de madera y logo ----------
+// Modo liviano: las texturas de relleno (piso, pared, listones) se hacen de 8 px, porque enseguida las reemplazan las fotos reales.
+const liso = (fn) => liviano ? (w, h, f) => fn(8, 4, (ctx, ww, hh) => { ctx.fillStyle = '#9a9791'; ctx.fillRect(0, 0, ww, hh); }) : fn;
 function lienzo(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 function ruido(ctx, w, h, base, n, amp) {
   ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < n; i++) { const g = 120 + Math.random() * amp; ctx.fillStyle = 'rgba(' + g + ',' + g + ',' + (g - 4) + ',' + (Math.random() * 0.12) + ')'; const s = 1 + Math.random() * 5; ctx.fillRect(Math.random() * w, Math.random() * h, s, s); }
 }
-const texPiso = lienzo(2048, 2048, (ctx, w, h) => {
+const texPiso = liso(lienzo)(2048, 2048, (ctx, w, h) => {
   ruido(ctx, w, h, '#8f8c85', 9000, 80);
   for (let i = 0; i < 40; i++) { const x = Math.random() * w, y = Math.random() * h, r = 80 + Math.random() * 220, g = ctx.createRadialGradient(x, y, 0, x, y, r), t = Math.random() < .5 ? '255,255,250' : '70,66,60'; g.addColorStop(0, 'rgba(' + t + ',.09)'); g.addColorStop(1, 'rgba(' + t + ',0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
   ctx.strokeStyle = 'rgba(70,66,60,.10)'; ctx.lineWidth = 2;
@@ -91,14 +96,14 @@ const piso = new THREE.Mesh(new THREE.PlaneGeometry(SALA.x * 2, SALA.z1 - SALA.z
 piso.rotation.x = -Math.PI / 2; piso.position.set(0, 0, (SALA.z0 + SALA.z1) / 2); piso.receiveShadow = true; scene.add(piso);
 
 function cemento(w, h, claro) {
-  return lienzo(w, h, (ctx) => {
+  return liso(lienzo)(w, h, (ctx) => {
     ruido(ctx, w, h, claro ? '#9a9791' : '#8f8c85', 22000, 90);
     for (let i = 0; i < 60; i++) { const x = Math.random() * w, y = Math.random() * h, r = 60 + Math.random() * 260, g = ctx.createRadialGradient(x, y, 0, x, y, r), t = Math.random() < .5 ? '255,255,250' : '60,56,50'; g.addColorStop(0, 'rgba(' + t + ',.08)'); g.addColorStop(1, 'rgba(' + t + ',0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
     for (let i = 0; i < 900; i++) { ctx.fillStyle = 'rgba(40,38,34,' + (0.15 + Math.random() * 0.3) + ')'; const r = 0.6 + Math.random() * 1.8; ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, r, 0, 7); ctx.fill(); }
   });
 }
 const texPared = cemento(2048, 1024, true);
-{ const c = texPared.image.getContext('2d'), w = 2048, h = 1024;
+if (!liviano) { const c = texPared.image.getContext('2d'), w = 2048, h = 1024;
   c.strokeStyle = 'rgba(50,47,42,.45)'; c.lineWidth = 4;
   for (let x = 0; x <= w; x += 512) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
   c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
@@ -120,7 +125,7 @@ muro(largoSala, SALA.alto, SALA.x, SALA.alto / 2, zc, -Math.PI / 2);            
 muro(anchoSala, SALA.alto, 0, SALA.alto / 2, SALA.z1, Math.PI);                                   // frente
 muro(anchoSala, largoSala, 0, SALA.alto, zc, 0, Math.PI / 2, 0xb9b5ae);                           // techo
 
-const texListones = lienzo(1024, 1024, (ctx, w, h) => {
+const texListones = liso(lienzo)(1024, 1024, (ctx, w, h) => {
   for (let x = 0; x < w; x += 64) {
     const g = ctx.createLinearGradient(x, 0, x + 64, 0); const t = 150 + Math.random() * 25;
     g.addColorStop(0, 'rgb(' + t + ',' + (t - 52) + ',' + (t - 105) + ')'); g.addColorStop(1, 'rgb(' + (t - 22) + ',' + (t - 70) + ',' + (t - 118) + ')');

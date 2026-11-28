@@ -4,7 +4,7 @@
  * Así la clave del bot queda guardada acá, nunca en el celular.
  */
 
-const BOT_URL = 'https://whatsapp-agent.pronux-estudio.workers.dev/admin/bot';
+const BOT_URL = 'https://promuebles-agente.pronux-estudio.workers.dev/admin/bot';
 
 function botGuardarClave() {
   const ui = SpreadsheetApp.getUi();

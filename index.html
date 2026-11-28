@@ -777,8 +777,8 @@ function iniciar3D(){
   if(v3d.cargando) return v3d.cargando;
   v3d.stage=document.createElement('div'); v3d.stage.className='cama3d';
   v3d.stage.innerHTML='<div class="cama3d-ayuda">Arrastrá para girar · tocá un cajón para abrirlo</div>';
-  v3d.cargando=(window.PM?Promise.resolve():cargarScript('3d/modelos.js'))
-    .then(()=>import('./3d/cama3d.js'))
+  v3d.cargando=(window.PM?Promise.resolve():cargarScript('3d/modelos.js?v=3'))
+    .then(()=>import('./3d/cama3d.js?v=3'))
     .then(({crearCama3D})=>{v3d.api=crearCama3D(v3d.stage,window.PM,{liviano:true,alInteractuar:()=>{const a=v3d.stage.querySelector('.cama3d-ayuda');if(a)a.remove()}});})
     .catch(e=>{console.error('3D',e);v3d.falla=true;if(vista.ficha)render()});
   return v3d.cargando;

@@ -95,6 +95,33 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .error{color:var(--rojo);font-weight:600;font-size:14px}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--marron);color:var(--blanco);border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:520px;margin:0 auto;z-index:50}
 .toast button{color:var(--dorado);font-weight:700}
+/* Puestos y piezas */
+.puesto-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 14px;font-weight:600;font-size:13.5px;min-height:36px}
+.puesto-btn b{color:var(--dorado)}
+.puestos{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:760px){.puestos{grid-template-columns:repeat(3,1fr)}}
+.puesto-op{background:var(--blanco);border:1.5px solid var(--linea);border-radius:16px;padding:18px 14px;font-family:var(--f-titulo);font-weight:800;font-size:18px;text-align:center;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.puesto-op small{font-family:var(--f-texto);font-weight:500;font-size:12.5px;color:var(--tenue)}
+.puesto-op.todo{grid-column:1/-1;background:var(--marron);color:var(--blanco);border-color:transparent}
+.puesto-op.todo small{color:rgba(255,255,255,.8)}
+.pzs{display:flex;flex-direction:column;gap:8px}
+.pz{display:flex;align-items:center;gap:12px;border:1.5px solid var(--linea);border-radius:12px;padding:10px 12px}
+.pz .n{font-family:var(--f-titulo);font-weight:800;font-size:24px;min-width:56px;text-align:center;background:var(--dorado-tostado);border-radius:10px;padding:4px 6px}
+.pz .med{font-family:var(--f-titulo);font-weight:800;font-size:19px}
+.pz small{display:block;font-size:12.5px;color:var(--tenue)}
+.pz.chico .n{font-size:18px;min-width:44px;background:var(--suave)}
+.pz.chico .med{font-size:16px}
+.tarea{background:var(--blanco);border:1.5px solid var(--linea);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.tarea.atrasada{border-color:var(--rojo)}
+.tarea.ok{background:var(--verde-claro);border-color:transparent}
+.tarea-pie{display:flex;gap:8px}
+.tarea-pie .btn{min-height:50px;font-size:15.5px}
+.tarea-pie .btn-borde{flex:0 0 auto;width:auto;padding:0 16px}
+.aviso{background:#fdecea;border:1.5px solid var(--rojo);color:#8a1c14;border-radius:16px;padding:14px 16px;font-size:14.5px}
+.aviso b{font-weight:700}
+.eti.ok{background:var(--verde-claro);color:var(--verde)}
+.grupo-puesto h3{font-family:var(--f-titulo);font-weight:800;font-size:16px;margin:4px 0 8px;display:flex;justify-content:space-between;gap:8px}
+.grupo-puesto h3 span{font-size:13px;font-weight:700}
 details summary{cursor:pointer;list-style:none}
 details summary::-webkit-details-marker{display:none}
 </style>
@@ -120,8 +147,11 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let clave=leer('tl-clave');
-let camas=[]; try{camas=JSON.parse(leer('tl-cache'))||[]}catch(e){camas=[]}
-let vista={}; // {} lista | {cama:uid}
+let camas=[], despiece=[], avance={};
+try{const g=JSON.parse(leer('tl-cache'));if(Array.isArray(g))camas=g;else if(g){camas=g.camas||[];despiece=g.despiece||[];avance=g.avance||{}}}catch(e){}
+let puesto=leer('tl-puesto')||''; // '' = todavía no eligió · TODAS = armado (ve todas las camas) · si no, el nombre del puesto
+const TODAS='__todas';
+let vista={}; // {} lista | {cama:uid} | {elegir:true}
 let sync='ok';
 
 // ---------- Datos ----------
@@ -131,13 +161,27 @@ async function api(accion,extra){
   if(!j.ok){ if(j.error==='clave'){salir();} throw new Error(j.error||'Error'); }
   return j;
 }
-function recibir(lst){camas=lst||[];escribir('tl-cache',JSON.stringify(camas))}
+function recibir(j){camas=j.camas||[];despiece=j.despiece||[];avance=j.avance||{};escribir('tl-cache',JSON.stringify({camas,despiece,avance}))}
 async function actualizar(){
   if(!clave) return;
-  try{const j=await api('listar');recibir(j.camas);sync='ok'}catch(e){sync='error'}
+  try{const j=await api('listar');recibir(j);sync='ok'}catch(e){sync='error'}
   render();
 }
-function salir(){clave=null;escribir('tl-clave',null);escribir('tl-cache',null);camas=[];vista={};render()}
+function salir(){clave=null;escribir('tl-clave',null);escribir('tl-cache',null);camas=[];despiece=[];avance={};vista={};render()}
+function elegirPuesto(p){puesto=p;escribir('tl-puesto',p);ir({})}
+
+// ---------- Despiece ----------
+const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
+const num=n=>String(Math.round(Number(n)*10)/10).replace('.',',');
+const medida=d=>d.largo&&d.ancho?num(d.largo)+' × '+num(d.ancho)+' cm':d.largo?num(d.largo)+' cm':'';
+function piezasDe(c){return despiece.filter(d=>norm(d.modelo)===norm(c.modelo)&&(!d.tam||norm(d.tam)===norm(c.tam)))}
+function puestos(){const v=[];despiece.forEach(d=>{if(!v.some(x=>norm(x)===norm(d.puesto)))v.push(d.puesto)});return v}
+const listoEn=(c,p)=>(avance[c.uid]||[]).some(x=>norm(x)===norm(p));
+const puestosDe=c=>{const v=[];piezasDe(c).forEach(d=>{if(!v.some(x=>norm(x)===norm(d.puesto)))v.push(d.puesto)});return v};
+function lineaPieza(d,n,extra,chico){
+  return '<div class="pz'+(chico?' chico':'')+'"><span class="n">'+n+'</span><span><span class="med">'+esc(medida(d)||d.pieza)+'</span>'+
+    '<small>'+esc([medida(d)?d.pieza:'',extra,d.nota].filter(Boolean).join(' · '))+'</small></span></div>';
+}
 
 // ---------- Ayudas ----------
 const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -201,7 +245,8 @@ function cab(titulo,atras){
     (atras?'<button class="atras" type="button" data-atras>'+I.atras+'Volver</button>':'<div><div class="logo"><span class="pro">Pro</span>Muebles</div><div class="top-sub">Taller</div></div>')+
     (atras?'<div class="logo" style="font-size:19px"><span class="pro">Pro</span>Muebles</div>':'<button class="redondo" type="button" data-actualizar aria-label="Actualizar">'+I.actualizar+'</button>')+
     '</div>'+(titulo?'<h1>'+esc(titulo)+'</h1>':'')+
-    (atras?'':'<div class="sync'+(sync==='error'?' error':'')+'">'+(sync==='error'?'Sin conexión. Tocá actualizar.':'Al día con los pedidos de Pedro')+'</div>')+'</header>';
+    (atras?'':'<div class="sync'+(sync==='error'?' error':'')+'">'+(sync==='error'?'Sin conexión. Tocá actualizar.':'Al día con los pedidos de Pedro')+'</div>')+
+    (!atras&&puesto?'<button class="puesto-btn" type="button" data-cambiar-puesto>Puesto: <b>'+esc(puesto===TODAS?'Armado':puesto)+'</b> · Cambiar</button>':'')+'</header>';
 }
 function tarjeta(c){
   const w=cuando(c.fecha), n=cantidad(c), hecha=c.estado==='lista';
@@ -210,7 +255,59 @@ function tarjeta(c){
     '<span class="nom">'+esc(c.modelo+' '+c.tam)+'</span><span class="etis">'+
       (n>1?'<span class="eti cant">× '+n+' camas</span>':'')+
       '<span class="eti">'+esc(c.color||'Blanco')+'</span>'+(c.cierre?'<span class="eti cs">Cierre suave</span>':'')+(notaLimpia(c)?'<span class="eti nota">Ver nota</span>':'')+
-    '</span></button>';
+    '</span>'+
+    (!hecha&&puestosDe(c).length?'<span class="etis">'+puestosDe(c).map(p=>'<span class="eti'+(listoEn(c,p)?' ok':'')+'">'+esc(p)+(listoEn(c,p)?' ✓':' …')+'</span>').join('')+'</span>':'')+
+    '</button>';
+}
+
+// Pantalla para elegir el puesto (la primera vez, o con "Cambiar")
+function vElegir(){
+  const ps=puestos();
+  return cab('¿Qué hacés en el taller?')+'<main class="cont">'+
+    '<div class="puestos">'+ps.map(p=>{
+      const n=porArmar().filter(c=>!listoEn(c,p)&&piezasDe(c).some(d=>norm(d.puesto)===norm(p))).length;
+      return '<button class="puesto-op" type="button" data-puesto="'+esc(p)+'">'+esc(p)+'<small>'+(n?n+(n===1?' cama pendiente':' camas pendientes'):'Nada pendiente')+'</small></button>';
+    }).join('')+
+    '<button class="puesto-op todo" type="button" data-puesto="'+TODAS+'">Armado<small>Veo todas las camas y marco las terminadas</small></button></div>'+
+    (ps.length?'':'<div class="vacio">Todavía no hay piezas cargadas en la hoja Despiece. Mientras tanto, entrá como Armado.</div>')+
+  '</main>';
+}
+
+// Lo que tiene que preparar un puesto: primero el total, después cama por cama
+function vPuesto(p){
+  const pend=porArmar();
+  const mias=c=>piezasDe(c).filter(d=>norm(d.puesto)===norm(p));
+  const conPiezas=pend.filter(c=>mias(c).length);
+  const falta=conPiezas.filter(c=>!listoEn(c,p)), hechas=conPiezas.filter(c=>listoEn(c,p));
+  const sinDespiece=pend.filter(c=>!piezasDe(c).length);
+  // Total: misma pieza, misma medida y mismo color se suman
+  const tot={};
+  falta.forEach(c=>mias(c).forEach(d=>{
+    const k=[norm(d.pieza),d.largo,d.ancho,c.color||'Blanco'].join('|');
+    (tot[k]=tot[k]||{d,color:c.color||'Blanco',n:0}).n+=d.cant*cantidad(c);
+  }));
+  const totales=Object.values(tot).sort((a,b)=>a.color.localeCompare(b.color)||(b.d.largo-a.d.largo));
+  const piezasTot=totales.reduce((s,x)=>s+x.n,0);
+  const tareaHTML=(c,ok)=>{
+    const w=cuando(c.fecha), n=cantidad(c);
+    return '<div class="tarea'+(ok?' ok':w.t==='Atrasada'?' atrasada':'')+'">'+
+      '<div class="cama-arriba"><span class="cod">'+esc(codigo(c))+(n>1?' <span style="font-size:16px">× '+n+'</span>':'')+'</span><span class="cuando '+(ok?'verde':w.c)+'">'+(ok?'Listo':esc(w.t))+'</span></div>'+
+      '<div class="etis"><span class="eti">'+esc(c.color||'Blanco')+'</span>'+(c.cierre?'<span class="eti cs">Cierre suave</span>':'')+(notaLimpia(c)?'<span class="eti nota">Tiene nota</span>':'')+'</div>'+
+      (ok?'':'<div class="pzs">'+mias(c).map(d=>lineaPieza(d,d.cant*n,'',true)).join('')+'</div>')+
+      '<div class="tarea-pie">'+(ok
+        ?'<button class="btn btn-borde" type="button" data-pz-hecho="'+esc(c.uid)+'" data-valor="0">Deshacer</button>'
+        :'<button class="btn btn-ok" type="button" data-pz-hecho="'+esc(c.uid)+'" data-valor="1">'+I.ok+'Listo, ya las preparé</button>')+
+        '<button class="btn btn-borde" type="button" data-cama="'+esc(c.uid)+'">Ver cama</button></div>'+
+    '</div>';
+  };
+  return cab(piezasTot?piezasTot+(piezasTot===1?' pieza para preparar':' piezas para preparar'):'Nada pendiente en '+p)+'<main class="cont">'+
+    (sinDespiece.length?'<div class="aviso"><b>Sin despiece cargado:</b> '+esc([...new Set(sinDespiece.map(c=>c.modelo+' '+c.tam))].join(', '))+'. Pedile a Pedro las medidas de las piezas de '+(sinDespiece.length===1?'esa cama':'esas camas')+'.</div>':'')+
+    (totales.length?'<section class="bloque"><h2>Total a preparar</h2><div class="pzs">'+totales.map(x=>lineaPieza(x.d,x.n,x.color)).join('')+'</div></section>':'')+
+    (falta.length?'<section class="bloque"><h2>Cama por cama (la que se entrega antes, primero)</h2><div class="lista">'+falta.map(c=>tareaHTML(c,false)).join('')+'</div></section>'
+      :'<div class="vacio">No tenés piezas pendientes. Cuando entre una cama nueva, aparece acá sola.</div>')+
+    (hechas.length?'<section class="bloque"><details><summary><h2>Ya preparadas ('+hechas.length+') ▾</h2></summary><div class="lista" style="margin-top:12px">'+hechas.map(c=>tareaHTML(c,true)).join('')+'</div></details></section>':'')+
+    '<button class="btn btn-borde" type="button" data-salir style="margin-top:20px">Salir</button>'+
+  '</main>';
 }
 function vLista(){
   const pend=porArmar(), hechas=terminadas();
@@ -242,6 +339,10 @@ function vCama(uid){
         '<div class="spec"><small>Entrega</small><b'+(w.c==='rojo'?' style="color:var(--rojo)"':'')+'>'+esc(c.fecha?(diasHasta(c.fecha)<0?'Atrasada ('+fechaCorta(c.fecha)+')':fechaCorta(c.fecha)):'Sin fecha')+'</b></div>'+
       '</div>'+
       (nota?'<div class="notas"><h2 style="font-family:var(--f-titulo);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin:0 0 6px">Nota de Pedro</h2>'+esc(nota)+'</div>':'')+
+      (piezasDe(c).length
+        ?'<section class="bloque"><h2>Piezas'+(n>1?' (para las '+n+' camas)':'')+'</h2>'+puestosDe(c).map(p=>'<div class="grupo-puesto"><h3>'+esc(p)+'<span style="color:'+(listoEn(c,p)?'var(--verde)">Listo ✓':'var(--tenue)">Falta')+'</span></h3><div class="pzs">'+
+            piezasDe(c).filter(d=>norm(d.puesto)===norm(p)).map(d=>lineaPieza(d,d.cant*n,'',true)).join('')+'</div></div>').join('')+'</section>'
+        :'<div class="aviso"><b>Sin despiece cargado</b> para '+esc(c.modelo+' '+c.tam)+'. Pedile a Pedro las medidas de las piezas.</div>')+
       (hecha
         ?'<div class="hecha">Terminada. Pedro ya la ve como lista.</div><button class="btn btn-borde" type="button" data-estado="pedido">Todavía no está terminada</button>'
         :'<button class="btn btn-ok" type="button" data-estado="lista">'+I.ok+'Terminé esta cama</button>')+
@@ -257,7 +358,8 @@ function vEntrar(){
 }
 function render(){
   guardar3D();
-  $('#app').innerHTML=!clave?vEntrar():vista.cama?vCama(vista.cama):vLista();
+  const conocido=puesto===TODAS||puestos().some(x=>norm(x)===norm(puesto));
+  $('#app').innerHTML=!clave?vEntrar():vista.cama?vCama(vista.cama):(vista.elegir||!puesto||(!conocido&&despiece.length))?vElegir():puesto===TODAS?vLista():vPuesto(puesto);
   if(vista.cama) mostrar3D(camas.find(x=>x.uid===vista.cama));
 }
 function ir(v){vista=v;render();window.scrollTo(0,0)}
@@ -272,14 +374,27 @@ function toast(txt,deshacer){
 async function cambiarEstado(uid,estado){
   const c=camas.find(x=>x.uid===uid); if(!c) return;
   const antes=c.estado; c.estado=estado; render();
-  try{const j=await api('estado',{uid,estado});recibir(j.camas);sync='ok';render();return antes}
+  try{const j=await api('estado',{uid,estado});recibir(j);sync='ok';render();return antes}
   catch(e){c.estado=antes;render();toast(e.message==='Failed to fetch'?'Sin conexión: no se guardó. Probá de nuevo.':e.message);return null}
+}
+async function marcarPiezas(uid,hecho){
+  const p=puesto, antes=(avance[uid]||[]).slice();
+  avance[uid]=hecho?antes.concat([p]):antes.filter(x=>norm(x)!==norm(p)); render();
+  try{const j=await api('puesto',{uid,puesto:p,hecho});recibir(j);sync='ok';render();return true}
+  catch(e){avance[uid]=antes;render();toast(e.message==='Failed to fetch'?'Sin conexión: no se guardó. Probá de nuevo.':e.message);return false}
 }
 
 // ---------- Eventos ----------
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.cama){ir({cama:b.dataset.cama});return}
+  if(b.dataset.puesto){elegirPuesto(b.dataset.puesto);return}
+  if('cambiarPuesto' in b.dataset){ir({elegir:true});return}
+  if(b.dataset.pzHecho){
+    const uid=b.dataset.pzHecho, hecho=b.dataset.valor==='1';
+    if(await marcarPiezas(uid,hecho)&&hecho) toast('Anotado. Pedro ya lo ve.',()=>marcarPiezas(uid,false));
+    return;
+  }
   if('atras' in b.dataset){ir({});return}
   if('actualizar' in b.dataset){b.style.opacity=.5;await actualizar();return}
   if('salir' in b.dataset){if(confirm('¿Salir de la app del taller?'))salir();return}
@@ -294,7 +409,7 @@ document.addEventListener('submit',async e=>{
   if(e.target.id!=='fEntrar') return; e.preventDefault();
   const v=$('#clave').value.trim(), err=$('#err'); if(!v) return;
   clave=v; err.hidden=true;
-  try{const j=await api('listar');escribir('tl-clave',v);recibir(j.camas);render()}
+  try{const j=await api('listar');escribir('tl-clave',v);recibir(j);render()}
   catch(x){clave=null;render();const er=$('#err');er.textContent=x.message==='clave'?'Esa clave no es. Pedísela a Pedro.':'No hay conexión. Probá de nuevo.';er.hidden=false}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')actualizar()});

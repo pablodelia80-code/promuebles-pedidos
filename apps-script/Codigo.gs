@@ -33,6 +33,7 @@ function onOpen() {
     .addItem('1. Preparar la planilla', 'configurar')
     .addItem('Cambiar la clave de la app', 'cambiarClave')
     .addItem('Clave de la app Taller (empleados)', 'cambiarClaveTaller')
+    .addItem('Preparar la hoja Despiece (piezas de cada cama)', 'prepararDespiece')
     .addItem('Actualizar resúmenes', 'actualizarResumenes')
     .addSeparator()
     .addItem('Mercado Libre: guardar Secret Key', 'mlGuardarSecret')

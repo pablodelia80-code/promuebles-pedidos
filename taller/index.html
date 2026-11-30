@@ -147,6 +147,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let clave=leer('tl-clave');
+const MSG_PEDRO='Esa es la clave de la app de Pedro. Acá va la clave del taller, que es otra.';
+let avisoEntrar='';
 let camas=[], despiece=[], avance={};
 try{const g=JSON.parse(leer('tl-cache'));if(Array.isArray(g))camas=g;else if(g){camas=g.camas||[];despiece=g.despiece||[];avance=g.avance||{}}}catch(e){}
 let puesto=leer('tl-puesto')||''; // '' = todavía no eligió · TODAS = armado (ve todas las camas) · si no, el nombre del puesto
@@ -159,6 +161,8 @@ async function api(accion,extra){
   const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({clave,accion,...extra})});
   const j=await r.json();
   if(!j.ok){ if(j.error==='clave'){salir();} throw new Error(j.error||'Error'); }
+  // Con la clave de Pedro la planilla manda los pedidos de la app Admin, no las camas del taller
+  if(!Array.isArray(j.camas)){ avisoEntrar=MSG_PEDRO; salir(); throw new Error('clave-pedro'); }
   return j;
 }
 function recibir(j){camas=j.camas||[];despiece=j.despiece||[];avance=j.avance||{};escribir('tl-cache',JSON.stringify({camas,despiece,avance}))}
@@ -354,7 +358,7 @@ function vEntrar(){
   return '<main class="entrar"><div class="logo" style="color:var(--marron);font-size:30px"><span class="pro" style="color:var(--dorado-tostado)">Pro</span>Muebles</div>'+
     '<div style="font-family:var(--f-titulo);font-weight:800;font-size:20px">Taller</div>'+
     '<form id="fEntrar" style="display:flex;flex-direction:column;gap:12px"><input id="clave" type="password" autocomplete="current-password" placeholder="Clave del taller" aria-label="Clave del taller">'+
-    '<div class="error" id="err" hidden></div><button class="btn btn-ok" type="submit">Entrar</button></form></main>';
+    '<div class="error" id="err"'+(avisoEntrar?'':' hidden')+'>'+esc(avisoEntrar)+'</div><button class="btn btn-ok" type="submit">Entrar</button></form></main>';
 }
 function render(){
   guardar3D();
@@ -408,9 +412,9 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='fEntrar') return; e.preventDefault();
   const v=$('#clave').value.trim(), err=$('#err'); if(!v) return;
-  clave=v; err.hidden=true;
-  try{const j=await api('listar');escribir('tl-clave',v);recibir(j);render()}
-  catch(x){clave=null;render();const er=$('#err');er.textContent=x.message==='clave'?'Esa clave no es. Pedísela a Pedro.':'No hay conexión. Probá de nuevo.';er.hidden=false}
+  clave=v; err.hidden=true; avisoEntrar='';
+  try{const j=await api('listar');escribir('tl-clave',v);recibir(j);sync='ok';render()}
+  catch(x){clave=null;render();const er=$('#err');er.textContent=x.message==='clave'?'Esa clave no es. Pedísela a Pedro.':x.message==='clave-pedro'?MSG_PEDRO:'No hay conexión. Probá de nuevo.';er.hidden=false}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')actualizar()});
 setInterval(()=>{if(document.visibilityState==='visible'&&!vista.cama)actualizar()},60000);

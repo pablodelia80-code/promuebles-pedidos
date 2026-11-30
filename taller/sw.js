@@ -1,5 +1,5 @@
 // ProMuebles Taller: primero la red (así cada mejora llega sola); sin señal, la copia guardada.
-const CACHE = 'pm-taller-v2';
+const CACHE = 'pm-taller-v3';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest'])).then(() => self.skipWaiting()));
 });

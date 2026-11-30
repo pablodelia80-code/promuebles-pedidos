@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="only light">
+<meta name="color-scheme" content="light dark">
 <title>ProMuebles Pedidos</title>
 <meta name="theme-color" content="#773e13">
 <meta name="robots" content="noindex, nofollow">
@@ -18,7 +18,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Poppins:wght@400;500;600;800&display=swap">
 <script type="importmap">{ "imports": { "three": "./3d/vendor/three.module.min.js", "three/addons/": "./3d/vendor/addons/" } }</script>
+<script>(function(){var m=function(q){return window.matchMedia&&matchMedia(q).matches};if(/Android/i.test(navigator.userAgent)&&(m('(display-mode: standalone)')||m('(display-mode: fullscreen)')||m('(display-mode: minimal-ui)')||screen.height-innerHeight<30))document.documentElement.classList.add('android-app')})()</script>
 <style>
+input,select,textarea{color:#3a1f0b;background-color:#fff;caret-color:#3a1f0b}
+input::placeholder,textarea::placeholder{color:#9a8b7d}
 /* Layout: app de una columna para celular — encabezado marrón con logo, contenido en papel, barra de pestañas fija abajo y botón "Nuevo pedido". Un solo tema claro a propósito: la paleta de ProMuebles. */
 :root{
   --marron:#773e13;      /* texto, logo, encabezado */
@@ -34,7 +37,7 @@
   --f-titulo:'Montserrat',system-ui,sans-serif;
   --f-texto:'Poppins',system-ui,sans-serif;
   --radio:16px;
-  color-scheme:light;
+  color-scheme:light dark;
 }
 html,body{height:100%}
 html{padding:0}
@@ -370,6 +373,11 @@ details summary::-webkit-details-marker{display:none}
 .aviso-fila:last-child{border-bottom:0}
 .aviso-fila .btn{min-height:42px;font-size:13.5px;padding:8px 12px;flex:none}
 .hoja .lista{max-height:38vh;overflow:auto}
+
+/* Android con la app instalada: deja lugar para la barra de la hora */
+html.android-app .top{padding-top:calc(20px + max(env(safe-area-inset-top,0px),32px))}
+html,body{background:var(--papel)}
+@media (prefers-color-scheme:dark){html,body{background:var(--papel);color-scheme:light dark}}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>

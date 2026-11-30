@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
 <title>ProMuebles Pedidos</title>
 <meta name="theme-color" content="#773e13">
 <meta name="robots" content="noindex, nofollow">
@@ -86,9 +87,8 @@ button{cursor:pointer;border:0;background:none}
 .etiqueta{font-family:var(--f-titulo);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin:6px 0 -4px}
 
 /* Filtros */
-.filtros{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.filtros::-webkit-scrollbar{display:none}
-.filtro{flex:none;padding:8px 14px;border-radius:999px;border:1.5px solid var(--linea);font-size:13.5px;font-weight:500;background:var(--blanco)}
+.filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.filtro{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap;padding:8px 6px;border-radius:999px;border:1.5px solid var(--linea);font-size:13.5px;font-weight:500;background:var(--blanco)}
 .filtro[aria-pressed="true"]{background:var(--marron);border-color:var(--marron);color:var(--blanco)}
 
 /* Lista de pedidos */
@@ -598,7 +598,21 @@ let filtro='pedido';
 let mesCal=new Date(); mesCal.setDate(1);
 let diaSel=hoyISO();
 
-function ir(v){vista=v;render();window.scrollTo(0,0)}
+// Botón atrás del celular: desde una ficha, un formulario o los avisos vuelve atrás en vez de cerrar la app
+const esRaiz=v=>!v.ficha&&v.form===undefined&&!v.notif;
+let saltarPop=false;
+function ir(v){
+  const adentro=!!(history.state&&history.state.adentro);
+  if(esRaiz(v)){ if(adentro){saltarPop=true;history.back()} }
+  else if(!adentro) history.pushState({adentro:1},'');
+  vista=v;render();window.scrollTo(0,0);
+}
+window.addEventListener('popstate',()=>{
+  if(saltarPop){saltarPop=false;return}
+  if($('#capa').innerHTML) cerrarHoja();
+  if(esRaiz(vista)){render();return}
+  ir(vista.form!==undefined&&borrador&&borrador.id?{tab:vista.tab,ficha:borrador.id}:{tab:vista.tab||'pedidos'});
+});
 
 // ---------- Notificaciones (la campanita) ----------
 let notifs=[]; try{notifs=JSON.parse(leer('pm-notifs'))||[]}catch(e){notifs=[]}

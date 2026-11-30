@@ -60,7 +60,8 @@ button:active{transform:scale(.98)}
 /* Resumen tipo papel de Pedro */
 .papel{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 @media (min-width:760px){.papel{grid-template-columns:repeat(4,1fr)}}
-.papel-item{background:var(--suave);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.papel-item{background:var(--suave);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;width:100%;border:1px solid transparent}
+.papel-item:active{border-color:var(--dorado);background:var(--dorado-suave)}
 .papel-item b{font-family:var(--f-titulo);font-weight:800;font-size:17px;color:var(--marron)}
 .papel-item small{display:block;font-size:12px;color:var(--tenue)}
 .papel-item .x{font-family:var(--f-titulo);font-weight:800;font-size:20px;white-space:nowrap;color:var(--tinta)}
@@ -341,17 +342,24 @@ function vPuesto(p){
     '<button class="btn btn-borde" type="button" data-salir style="margin-top:20px">Salir</button>'+
   '</main>';
 }
+const claveGrupo=c=>codigo(c)+'|'+(c.color||'Blanco')+'|'+(c.cierre?'CS':'');
 function vLista(){
   const pend=porArmar(), hechas=terminadas();
-  const grupos={}; pend.forEach(c=>{const k=codigo(c)+'|'+(c.color||'Blanco')+'|'+(c.cierre?'CS':''); grupos[k]=(grupos[k]||0)+cantidad(c)});
+  const grupos={}; pend.forEach(c=>{const k=claveGrupo(c); grupos[k]=(grupos[k]||0)+cantidad(c)});
   const total=pend.reduce((s,c)=>s+cantidad(c),0);
   return cab(total?(total===1?'1 cama para armar':total+' camas para armar'):'No hay camas para armar')+'<main class="cont">'+
-    (pend.length?'<section class="bloque"><h2>Resumen</h2><div class="papel">'+Object.entries(grupos).map(([k,n])=>{const [cod,col,cs]=k.split('|');return '<div class="papel-item"><span><b>'+esc(cod)+'</b><small>'+esc(col)+(cs?' · CS':'')+'</small></span><span class="x">× '+n+'</span></div>'}).join('')+'</div></section>'+
+    (pend.length?'<section class="bloque"><h2>Resumen</h2><div class="papel">'+Object.entries(grupos).map(([k,n])=>{const [cod,col,cs]=k.split('|');return '<button class="papel-item" type="button" data-grupo="'+esc(k)+'"><span><b>'+esc(cod)+'</b><small>'+esc(col)+(cs?' · CS':'')+'</small></span><span class="x">× '+n+'</span></button>'}).join('')+'</div></section>'+
       '<section class="bloque"><h2>Por orden de entrega</h2><div class="lista">'+pend.map(tarjeta).join('')+'</div></section>'
       :'<div class="vacio">Cuando Pedro cargue un pedido nuevo, aparece acá solo.</div>')+
     (hechas.length?'<section class="bloque"><details><summary><h2>Terminadas, esperando entrega ('+hechas.length+') ▾</h2></summary><div class="lista" style="margin-top:12px">'+hechas.map(tarjeta).join('')+'</div></details></section>':'')+
     '<button class="btn btn-borde" type="button" data-salir style="margin-top:20px">Salir</button>'+
   '</main>';
+}
+function vGrupo(k){
+  const lista=porArmar().filter(c=>claveGrupo(c)===k); if(!lista.length){vista={};return vLista()}
+  const [cod,col,cs]=k.split('|'), n=lista.reduce((s,c)=>s+cantidad(c),0);
+  return cab('',true)+'<main class="cont"><h1 class="titulo-cama">'+esc(cod)+' <small style="font-size:16px;color:var(--tenue);font-weight:600">'+esc(col)+(cs?' · CS':'')+'</small></h1>'+
+    '<section class="bloque"><h2>'+(n===1?'1 cama':n+' camas')+' · tocá una para ver la ficha</h2><div class="lista">'+lista.map(tarjeta).join('')+'</div></section></main>';
 }
 function vCama(uid){
   const c=camas.find(x=>x.uid===uid); if(!c){vista={};return vLista()}
@@ -391,14 +399,14 @@ function vEntrar(){
 function render(){
   guardar3D();
   const conocido=puesto===TODAS||puestos().some(x=>norm(x)===norm(puesto));
-  $('#app').innerHTML=!clave?vEntrar():vista.cama?vCama(vista.cama):(vista.elegir||!puesto||(!conocido&&despiece.length))?vElegir():puesto===TODAS?vLista():vPuesto(puesto);
+  $('#app').innerHTML=!clave?vEntrar():vista.cama?vCama(vista.cama):vista.grupo?vGrupo(vista.grupo):(vista.elegir||!puesto||(!conocido&&despiece.length))?vElegir():puesto===TODAS?vLista():vPuesto(puesto);
   if(vista.cama) mostrar3D(camas.find(x=>x.uid===vista.cama));
 }
 function ir(v,pop){
   if(!pop){
-    const raiz=!v.cama&&!v.elegir, adentro=!!(history.state&&history.state.v);
+    const raiz=!v.cama&&!v.elegir&&!v.grupo, adentro=!!(history.state&&history.state.v);
     if(raiz&&adentro){history.back();return} // el popstate dibuja el inicio
-    if(!raiz){adentro?history.replaceState({v},''):history.pushState({v},'')}
+    if(!raiz){(adentro&&!(vista.grupo&&v.cama))?history.replaceState({v},''):history.pushState({v},'')}
   }
   vista=v;render();window.scrollTo(0,0);
 }
@@ -427,6 +435,7 @@ async function marcarPiezas(uid,hecho){
 // ---------- Eventos ----------
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.grupo){const l=porArmar().filter(c=>claveGrupo(c)===b.dataset.grupo); l.length===1?ir({cama:l[0].uid}):ir({grupo:b.dataset.grupo}); return}
   if(b.dataset.cama){ir({cama:b.dataset.cama});return}
   if(b.dataset.puesto){elegirPuesto(b.dataset.puesto);return}
   if('cambiarPuesto' in b.dataset){ir({elegir:true});return}

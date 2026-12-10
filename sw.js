@@ -1,5 +1,5 @@
 // ProMuebles Pedidos: abre rápido aunque no haya señal y muestra los avisos de entrega.
-const CACHE = 'pm-app-v6';
+const CACHE = 'pm-app-v7';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png'];
 
 self.addEventListener('install', e => {
@@ -25,17 +25,18 @@ self.addEventListener('push', e => {
     body: d.body || '',
     icon: './icons/icon-192.png',
     badge: './icons/badge-96.png',
-    tag: (d.uid || 'pm') + (d.urgente ? '-48' : '-4'),
+    tag: d.tag || ((d.uid || 'pm') + (d.urgente ? '-48' : '-4')),
     requireInteraction: !!d.urgente,
     vibrate: d.urgente ? [300, 150, 300, 150, 300] : [150],
-    data: { uid: d.uid || '' }
+    data: { uid: d.uid || '', url: d.url || '' }
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const uid = e.notification.data && e.notification.data.uid;
+  const url = e.notification.data && e.notification.data.url;   // avisos de Mubi: abren su pestaña
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) { c.postMessage({ abrir: uid }); return c.focus(); }
-    return self.clients.openWindow('./' + (uid ? '?p=' + encodeURIComponent(uid) : ''));
+    for (const c of cs) { c.postMessage(url ? { abrirTab: 'mubi' } : { abrir: uid }); return c.focus(); }
+    return self.clients.openWindow(url || './' + (uid ? '?p=' + encodeURIComponent(uid) : ''));
   }));
 });

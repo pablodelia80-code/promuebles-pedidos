@@ -378,6 +378,38 @@ details summary::-webkit-details-marker{display:none}
 html.android-app .top{padding-top:calc(20px + max(env(safe-area-inset-top,0px),32px))}
 html,body{background:var(--papel)}
 @media (prefers-color-scheme:dark){html,body{background:var(--papel);color-scheme:light dark}}
+/* Mubi: la asistente de Pedro */
+.tab{position:relative}
+.tab .punto-mubi{position:absolute;top:4px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#d93a2b;border:2px solid var(--blanco)}
+.mchat{display:flex;flex-direction:column;gap:10px}
+.mb{max-width:88%;border-radius:18px;padding:10px 13px;font-size:14.5px;line-height:1.45}
+.mb p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.mb small{display:block;margin-top:4px;font-size:11px;color:var(--tenue)}
+.mb.yo{align-self:flex-end;background:var(--marron);color:var(--blanco);border-bottom-right-radius:6px}
+.mb.yo small{color:rgba(255,255,255,.7);text-align:right}
+.mb.mu{align-self:flex-start;background:var(--blanco);border:1px solid var(--linea);border-bottom-left-radius:6px}
+.mb-quien{font-family:var(--f-titulo);font-weight:800;font-size:12px;color:var(--marron-claro);margin-bottom:2px}
+.mb-h{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mb-h li{background:var(--suave);border-radius:10px;padding:7px 10px;font-size:13px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.mb-h li.deshecho span{text-decoration:line-through;opacity:.6}
+.mb-h button{flex:none;font-size:12.5px;font-weight:700;color:var(--marron);text-decoration:underline}
+.mp{margin-top:8px;border:1.5px solid var(--verde);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.mp .msg{background:var(--papel);border-radius:10px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mp-a{display:grid;grid-template-columns:1fr auto;gap:8px}
+.mp-a .btn{min-height:42px;font-size:14px}
+.mp-e{font-size:12px;font-weight:700;color:var(--tenue)}
+.mb-pensando{display:flex;gap:5px;padding:4px 0}
+.mb-pensando i{width:7px;height:7px;border-radius:50%;background:var(--marron-claro);animation:latido 1s infinite ease-in-out}
+.mb-pensando i:nth-child(2){animation-delay:.15s}.mb-pensando i:nth-child(3){animation-delay:.3s}
+@keyframes latido{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.mb-pensando i{animation:none}}
+.mcompo{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:5;padding:8px 12px;background:linear-gradient(to top,var(--papel) 70%,rgba(255,253,249,0))}
+.mcompo form{max-width:536px;margin:0 auto;display:flex;gap:8px}
+.mcompo input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--marron);background:var(--blanco);border:1.5px solid var(--linea);border-radius:999px;padding:12px 16px}
+.mcompo input:focus{border-color:var(--marron-claro);outline:none}
+.mcompo button{flex:none;width:48px;height:48px;border-radius:50%;background:var(--dorado-tostado);color:var(--marron);display:grid;place-items:center}
+.mcompo button svg{width:22px;height:22px}
+.mcompo button:disabled{opacity:.5}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -445,6 +477,8 @@ const I = {
   camion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h11v10h-11zM13.5 9.5h4l3 3.5V16h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
   actualizar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>',
   ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
+  mubi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>',
+  enviar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg>',
   taller:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M10 8h4M10 16h4"/></svg>'
 };
 
@@ -479,7 +513,7 @@ async function actualizar(silencioso){
   if(!clave) return;
   const b=$('#btnActualizar'); if(b) b.classList.add('gira');
   leerBot();
-  try{const j=await api('listar');desdeServidor(j.pedidos);marcarSync('ok');if(!$('#form'))render()}
+  try{const j=await api('listar');desdeServidor(j.pedidos);marcarSync('ok');if(!$('#form')&&!mubiEscribiendo())render()}
   catch(e){marcarSync('error');if(!silencioso)toast('No se pudo actualizar. Revisá la conexión.')}
   finally{const b2=$('#btnActualizar');if(b2)b2.classList.remove('gira')}
 }
@@ -1202,7 +1236,7 @@ function manejarRepartos(t,d){
   return false;
 }
 
-const TABS=[['pedidos','Pedidos',I.pedidos],['repartos','Repartos',I.mapa],['produccion','Para armar',I.taller]];
+const TABS=[['pedidos','Pedidos',I.pedidos],['repartos','Repartos',I.mapa],['produccion','Para armar',I.taller],['mubi','Mubi',I.mubi]];
 function render(){
   const logueado=!!clave;
   $('#barra').parentElement.hidden=!logueado; $('#btnNuevo').hidden=!logueado;
@@ -1212,7 +1246,7 @@ function render(){
   if(vista.ficha) h=vFicha(vista.ficha);
   else if(vista.form!==undefined) h=vForm();
   else if(vista.notif) h=vNotif();
-  else h=({pedidos:vPedidos,repartos:vRepartos,calendario:vCalendario,entregas:vEntregas,produccion:vProduccion}[vista.tab]||vPedidos)();
+  else h=({pedidos:vPedidos,repartos:vRepartos,calendario:vCalendario,entregas:vEntregas,produccion:vProduccion,mubi:vMubi}[vista.tab]||vPedidos)();
   const enMapa=enRepartos();
   $('#app').classList.toggle('con-mapa',enMapa);
   guardar3D();
@@ -1220,8 +1254,9 @@ function render(){
   if(enMapa) montarMapa();
   if(vista.ficha) mostrar3D(pedidos.find(x=>x.id===vista.ficha));
   const tabActual=vista.tab||'pedidos';
-  $('#barra').innerHTML=TABS.map(([k,t,ic])=>'<button class="tab" type="button" data-tab="'+k+'"'+(!vista.ficha&&vista.form===undefined&&!vista.notif&&tabActual===k?' aria-current="page"':'')+'>'+ic+t+'</button>').join('');
-  $('#btnNuevo').hidden=vista.form!==undefined||!!vista.notif||!!vista.ficha||enMapa;
+  $('#barra').innerHTML=TABS.map(([k,t,ic])=>'<button class="tab" type="button" data-tab="'+k+'"'+(!vista.ficha&&vista.form===undefined&&!vista.notif&&tabActual===k?' aria-current="page"':'')+'>'+ic+t+(k==='mubi'&&mubiNuevo()?'<span class="punto-mubi" aria-label="mensaje nuevo"></span>':'')+'</button>').join('');
+  $('#btnNuevo').hidden=vista.form!==undefined||!!vista.notif||!!vista.ficha||enMapa||vista.tab==='mubi';
+  if(vista.tab==='mubi'&&esRaiz(vista)) despuesMubi();
 }
 
 // ---------- Hoja de confirmación ----------
@@ -1252,6 +1287,7 @@ document.addEventListener('click',ev=>{
   if(t.matches('[data-cerrar]')&&ev.target.closest('.hoja')&&!t.matches('button')) return;
   if('cerrar' in d){ if(t.classList.contains('velo')&&ev.target!==t) return; cerrarHoja(); return; }
   if(manejarRepartos(t,d)) return;
+  if(manejarMubi(t,d)) return;
   if(d.tab){mesCal=new Date();mesCal.setDate(1);ir({tab:d.tab});return}
   if(d.ficha){ir({tab:vista.tab||'pedidos',ficha:d.ficha});return}
   if('atras' in d){
@@ -1401,6 +1437,87 @@ document.addEventListener('submit',ev=>{
       e.textContent=err.message==='clave'?'La clave no es correcta.':!API_URL?'Falta conectar la planilla. Pablo la está terminando.':'No se pudo conectar. Revisá internet y probá de nuevo.'});
 });
 
+// ---------- Mubi: la asistente que piensa sola y con la que Pedro puede hablar ----------
+// Vive en el worker del bot de WhatsApp. Entra con la misma clave de la app.
+const MUBI_URL='https://promuebles-agente.pronux-estudio.workers.dev/mubi';
+const mubi={chat:null,cargando:false,pensando:false,pendiente:'',borrador:'',alFondo:false,error:''};
+async function mubiApi(ruta,cuerpo){
+  const r=await fetch(MUBI_URL+ruta,{method:cuerpo?'POST':'GET',headers:{'x-clave':clave||'','content-type':'application/json'},body:cuerpo?JSON.stringify(cuerpo):undefined});
+  const j=await r.json().catch(()=>({error:'respuesta rara'}));
+  if(r.status===401) throw new Error('clave');
+  return j;
+}
+const ultimoMubi=()=>{const l=(mubi.chat||[]).filter(m=>m.de==='mubi');return l.length?l[l.length-1].t:0};
+const mubiNuevo=()=>ultimoMubi()>(Number(leer('pm-mubi-visto'))||0);
+const mubiEscribiendo=()=>vista.tab==='mubi'&&document.activeElement&&document.activeElement.id==='m-txt';
+async function cargarMubi(){
+  if(!clave||mubi.cargando) return;
+  mubi.cargando=true;
+  const antes=ultimoMubi();
+  try{const j=await mubiApi('');if(j.chat){mubi.chat=j.chat;mubi.error=''}}catch(e){if(!mubi.chat)mubi.error='No me pude conectar con Mubi. Revisá internet.'}
+  mubi.cargando=false;
+  if(vista.tab==='mubi'&&esRaiz(vista)){ if(!mubiEscribiendo()&&!$('#capa').innerHTML){ if(ultimoMubi()!==antes) mubi.alFondo=true; render() } }
+  else{const b=$('#barra [data-tab="mubi"]');if(b&&mubiNuevo()&&!b.querySelector('.punto-mubi'))b.insertAdjacentHTML('beforeend','<span class="punto-mubi" aria-label="mensaje nuevo"></span>')}
+}
+function horaMubi(t){const d=new Date(t),hoy=new Date();const hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return d.toDateString()===hoy.toDateString()?hh:d.getDate()+'/'+(d.getMonth()+1)+' '+hh}
+const waMubi=(tel,txt)=>'https://wa.me/'+String(tel).replace(/\D/g,'')+'?text='+encodeURIComponent(txt);
+function burbujaMubi(m){
+  if(m.de==='pedro') return '<div class="mb yo"><p>'+esc(m.texto)+'</p><small>'+horaMubi(m.t)+'</small></div>';
+  const hechos=(m.hechos||[]).length?'<ul class="mb-h">'+m.hechos.map(h=>'<li class="'+(h.deshecho?'deshecho':'')+'"><span>'+esc(h.txt.charAt(0).toUpperCase()+h.txt.slice(1))+'</span>'+(h.deshecho?'<em class="mp-e">Deshecho</em>':'<button type="button" data-mubi-deshacer="'+esc(h.id)+'">Deshacer</button>')+'</li>').join('')+'</ul>':'';
+  const props=(m.propuestas||[]).map(p=>{
+    const d=p.datos||{};
+    const pie=p.estado==='pendiente'
+      ?'<div class="mp-a"><a class="btn btn-wa" href="'+esc(waMubi(d.tel,d.texto))+'" target="_blank" rel="noopener" data-mubi-si="'+esc(p.id)+'">'+I.wa+'Abrir en WhatsApp</a><button class="btn btn-borde" type="button" data-mubi-no="'+esc(p.id)+'">No</button></div>'
+      :'<span class="mp-e">'+(p.estado==='hecho'?'Abierto en WhatsApp':'Descartado')+'</span>';
+    return '<div class="mp"><b>'+esc(p.resumen)+'</b><div class="msg">'+esc(d.texto||'')+'</div>'+pie+'</div>';
+  }).join('');
+  return '<div class="mb mu"><div class="mb-quien">Mubi</div><p>'+esc(m.texto)+'</p>'+hechos+props+'<small>'+horaMubi(m.t)+'</small></div>';
+}
+function vMubi(){
+  let h=cab('Mubi')+'<main class="cont">';
+  if(mubi.error&&!mubi.chat) h+='<div class="vacio">'+esc(mubi.error)+'</div>';
+  else if(!mubi.chat) h+='<div class="cargando">Cargando…</div>';
+  else if(!mubi.chat.length&&!mubi.pendiente) h+='<div class="vacio">Soy Mubi. Reviso los pedidos, las entregas, Mercado Libre y WhatsApp una vez por hora, y te escribo solo si hay algo que vale la pena.<br><br>También podés preguntarme o pedirme cosas acá abajo.</div>';
+  else h+='<div class="mchat">'+mubi.chat.map(burbujaMubi).join('')+
+    (mubi.pendiente?'<div class="mb yo"><p>'+esc(mubi.pendiente)+'</p></div>':'')+
+    (mubi.pensando?'<div class="mb mu"><div class="mb-quien">Mubi</div><div class="mb-pensando"><i></i><i></i><i></i></div></div>':'')+'</div>';
+  h+='</main><div class="mcompo"><form id="formMubi" autocomplete="off"><input id="m-txt" placeholder="Preguntale o pedile algo a Mubi…" enterkeyhint="send" aria-label="Mensaje para Mubi"'+(mubi.pensando?' disabled':'')+'><button type="submit" aria-label="Mandar"'+(mubi.pensando?' disabled':'')+'>'+I.enviar+'</button></form></div>';
+  return h;
+}
+function despuesMubi(){
+  const i=$('#m-txt'); if(i&&mubi.borrador) i.value=mubi.borrador;
+  if(!mubi.chat&&!mubi.cargando) cargarMubi();
+  if(mubi.chat){const u=ultimoMubi();if(u>(Number(leer('pm-mubi-visto'))||0)){escribir('pm-mubi-visto',String(u));const p=$('#barra .punto-mubi');if(p)p.remove()}}
+  if(mubi.alFondo){mubi.alFondo=false;requestAnimationFrame(()=>window.scrollTo(0,document.documentElement.scrollHeight))}
+}
+async function mubiEnviar(){
+  const i=$('#m-txt'),txt=i&&i.value.trim();
+  if(!txt||mubi.pensando) return;
+  mubi.borrador='';mubi.pendiente=txt;mubi.pensando=true;mubi.alFondo=true;render();
+  try{
+    const j=await mubiApi('',{texto:txt});
+    if(j.chat){mubi.chat=j.chat;if(j.cambio)actualizar(true)} else {toast('Mubi no pudo contestar. Probá de nuevo.');mubi.borrador=txt}
+  }catch(e){toast('Sin conexión: no le llegó a Mubi');mubi.borrador=txt}
+  mubi.pendiente='';mubi.pensando=false;mubi.alFondo=true;render();
+}
+async function mubiAccion(ruta,id,el){
+  if(el) el.disabled=true;
+  try{
+    const j=await mubiApi(ruta,ruta==='/decidir'?{id,si:el&&el.dataset.mubiSi!==undefined}:{id});
+    if(j.chat) mubi.chat=j.chat;
+    if(j.error) toast(j.error==='no existe'?'No lo encontré':j.error); else if(ruta==='/deshacer'){toast('Deshecho');actualizar(true)}
+  }catch(e){toast('Sin conexión')}
+  if(vista.tab==='mubi'&&!mubiEscribiendo()) render();
+}
+function manejarMubi(t,d){
+  if(d.mubiSi!==undefined){setTimeout(()=>mubiAccion('/decidir',d.mubiSi,t),300);return false}   // el link abre WhatsApp y además queda marcado
+  if(d.mubiNo!==undefined){mubiAccion('/decidir',d.mubiNo,t);return true}
+  if(d.mubiDeshacer!==undefined){hoja({titulo:'¿Deshacer lo que hizo Mubi?',texto:'Vuelve el pedido a como estaba antes.',boton:'Sí, deshacer',onOk:()=>mubiAccion('/deshacer',d.mubiDeshacer,t)});return true}
+  return false;
+}
+document.addEventListener('input',ev=>{if(ev.target.id==='m-txt')mubi.borrador=ev.target.value});
+document.addEventListener('submit',ev=>{if(ev.target.id!=='formMubi')return;ev.preventDefault();mubiEnviar()});
+
 // ---------- Arranque ----------
 render();
 if(clave){
@@ -1408,12 +1525,16 @@ if(clave){
     const q=new URLSearchParams(location.search).get('p');
     if(q&&pedidos.some(x=>x.id===q)){history.replaceState(null,'',location.pathname);ir({tab:'pedidos',ficha:q})}
   });
+  if(new URLSearchParams(location.search).get('tab')==='mubi'){history.replaceState(null,'',location.pathname);mubi.alFondo=true;ir({tab:'mubi'})}
+  setTimeout(cargarMubi,1500);
 }
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&clave)cargarMubi()});
+setInterval(()=>{if(document.visibilityState==='visible'&&clave&&!mubi.pensando)cargarMubi()},120000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&clave&&!$('#form'))actualizar(true)});
 setInterval(()=>{if(document.visibilityState==='visible'&&clave&&!$('#form'))actualizar(true)},60000);
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.abrir&&pedidos.some(x=>x.id===e.data.abrir))ir({tab:'pedidos',ficha:e.data.abrir})});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.abrirTab==='mubi'){mubi.alFondo=true;ir({tab:'mubi'});cargarMubi();return}if(e.data&&e.data.abrir&&pedidos.some(x=>x.id===e.data.abrir))ir({tab:'pedidos',ficha:e.data.abrir})});
 }
 </script>
 </body>

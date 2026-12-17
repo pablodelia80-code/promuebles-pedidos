@@ -1,6 +1,6 @@
 // ProMuebles Pedidos: abre rápido aunque no haya señal y muestra los avisos de entrega.
-const CACHE = 'pm-app-v7';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png'];
+const CACHE = 'pm-app-v8';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './icons/logo-instagram.jpg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
